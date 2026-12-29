@@ -20,10 +20,19 @@ const hideComment = "/* Hide Watermark */";
 const wallpaperComment = "/* Background Image */";
 const backgroundComment = "/* EmptyEditor Image */";
 
+// Sticker and watermark templates start with a newline and two spaces.
+function indentedAssetIndex(css: string, marker: string): number {
+  const index = css.indexOf(marker);
+  const prefix = "\n  ";
+  return index >= prefix.length && css.startsWith(prefix, index - prefix.length)
+    ? index - prefix.length
+    : index;
+}
+
 export const getStickerIndex = (currentCss: string) =>
-  currentCss.indexOf(stickerComment);
+  indentedAssetIndex(currentCss, stickerComment);
 export const getHideIndex = (currentCss: string) =>
-  currentCss.indexOf(hideComment);
+  indentedAssetIndex(currentCss, hideComment);
 export const getWallpaperIndex = (currentCss: string) =>
   currentCss.indexOf(wallpaperComment);
 export const getBackgroundIndex = (currentCss: string) =>
@@ -326,12 +335,7 @@ function scrubProvidedCssOfAsset(
     const smolestGreater = otherAssetIndices
       .filter(otherIndex => assetToRemoveIndex < otherIndex)
       .reduce((accum, index) => Math.min(accum, index), Number.POSITIVE_INFINITY)
-    return (
-      currentCss.substring(0, assetToRemoveIndex) +
-      (smolestGreater < Number.POSITIVE_INFINITY
-        ? "\n" + currentCss.substring(smolestGreater, currentCss.length)
-        : "")
-    );
+    return currentCss.slice(0, assetToRemoveIndex) + currentCss.slice(smolestGreater);
   }
   return currentCss;
 }
@@ -369,10 +373,7 @@ function getWatermarkScrubbedCSS() {
 }
 
 function trimCss(currentCss: string, index: number): string {
-  if (index >= 0) {
-    return currentCss.substr(0, index).trim();
-  }
-  return currentCss;
+  return index < 0 ? currentCss : currentCss.slice(0, index);
 }
 
 const scrubCSSFile = () => {
